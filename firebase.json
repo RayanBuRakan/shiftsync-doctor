@@ -1,0 +1,31 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "**/.*",
+      "**/node_modules/**",
+      ".tools/**",
+      "*.zip",
+      "src/**",
+      "build.rb",
+      "build_single.rb",
+      "app.jsx",
+      "index.template.html",
+      "shiftsync-app.html",
+      "README.md",
+      "start.command",
+      "deploy-firebase.command"
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(js|css|woff2)",
+        "headers": [{ "key": "Cache-Control", "value": "max-age=3600" }]
+      }
+    ]
+  }
+}

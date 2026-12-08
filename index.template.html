@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="وردياتي" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#0b2528" />
+  <meta name="description" content="منسّق الورديات الذكي للطبيب — منصة شخصية لإدارة الروتيشنات، الشفتات، الأسرّة، الأداء السريري والتوازن العائلي." />
+  <title>منسّق الورديات الذكي للطبيب</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230f766e'/%3E%3Cpath d='M18 34h8l3-9 5 18 4-12 2 3h6' fill='none' stroke='%23e8fffb' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('shiftsync-doctor-v1');
+        var theme = raw ? (JSON.parse(raw).settings || {}).theme : 'auto';
+        var dark = theme === 'dark' || ((!theme || theme === 'auto') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', dark ? '#081214' : '#f2f6f6');
+      } catch (e) {}
+    })();
+  </script>
+  <script>
+    (function () {
+      var problems = [];
+      function paint() {
+        var splash = document.getElementById("boot-splash");
+        if (!splash) return;
+        if (!problems.length) return;
+        splash.classList.add("failed");
+        var slot = splash.querySelector("[data-boot-reason]");
+        if (slot) slot.textContent = problems[0];
+      }
+      window.__bootFail = function (message) {
+        if (problems.indexOf(message) === -1) problems.push(message);
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", paint);
+        } else {
+          paint();
+        }
+      };
+      document.addEventListener("DOMContentLoaded", function () {
+        var template = document.querySelector('script[type="text/babel"]');
+        if (template && template.textContent.indexOf("__APP" + "_SOURCE__") !== -1) {
+          window.__bootFail("هذا هو ملف القالب index.template.html — افتح index.html بدلًا منه.");
+        }
+        paint();
+        setTimeout(function () {
+          var splash = document.getElementById("boot-splash");
+          if (!splash) return;
+          if (!window.React || !window.ReactDOM || !window.Babel) {
+            window.__bootFail("تعذّر تحميل ملفات التطبيق من مجلد assets.");
+            splash.classList.add("failed");
+            return;
+          }
+          var note = splash.querySelector(".boot-loading p");
+          if (note) note.textContent = "يستغرق التحميل وقتًا أطول من المعتاد — تأكد أن مجلد assets بجانب index.html.";
+        }, 12000);
+        setTimeout(function () {
+          var splash = document.getElementById("boot-splash");
+          if (splash) splash.classList.add("failed");
+        }, 30000);
+      });
+    })();
+  </script>
+  <script src="./assets/tailwind.js"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['IBM Plex Sans Arabic', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+              display: ['Noto Kufi Arabic', 'IBM Plex Sans Arabic', 'sans-serif'],
+            },
+            borderRadius: { '4xl': '2rem' },
+          }
+        }
+      };
+    }
+  </script>
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    #boot-splash {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; text-align: center;
+      background: linear-gradient(160deg, #f2f6f6 0%, #e5f2f0 100%);
+      color: #0f3d3a;
+      font-family: "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    html.dark #boot-splash { background: linear-gradient(160deg, #081214 0%, #0b2528 100%); color: #d9eeeb; }
+    #boot-splash .boot-inner { max-width: 420px; width: 100%; }
+    #boot-splash .boot-logo {
+      width: 62px; height: 62px; margin: 0 auto 18px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 20px; color: #fff;
+      background: linear-gradient(140deg, #0f766e 0%, #0d9488 55%, #14b8a6 100%);
+      box-shadow: 0 14px 30px -12px rgba(15,118,110,.75);
+    }
+    #boot-splash .boot-ring {
+      width: 34px; height: 34px; margin: 18px auto 0;
+      border: 3px solid rgba(15,118,110,.18);
+      border-top-color: #0d9488; border-radius: 50%;
+      animation: bootSpin .9s linear infinite;
+    }
+    html.dark #boot-splash .boot-ring { border-color: rgba(20,184,166,.2); border-top-color: #2dd4bf; }
+    @keyframes bootSpin { to { transform: rotate(360deg); } }
+    #boot-splash h1 { font-size: 17px; font-weight: 600; margin: 0 0 6px; }
+    #boot-splash p { font-size: 12px; line-height: 1.9; margin: 0; opacity: .72; }
+    #boot-splash .boot-error { display: none; }
+    #boot-splash.failed .boot-loading { display: none; }
+    #boot-splash.failed .boot-error { display: block; }
+    #boot-splash .boot-error h1 { color: #b45309; }
+    html.dark #boot-splash .boot-error h1 { color: #fbbf24; }
+    #boot-splash ul { text-align: right; font-size: 11.5px; line-height: 2; margin: 14px 0 0; padding-inline-start: 20px; opacity: .85; }
+    #boot-splash .boot-actions { display: flex; gap: 8px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+    #boot-splash button, #boot-splash a.boot-btn {
+      font-family: inherit; font-size: 12px; font-weight: 500;
+      border-radius: 12px; padding: 9px 16px; cursor: pointer;
+      border: 1px solid rgba(15,118,110,.3); text-decoration: none;
+      background: #fff; color: #0f766e;
+    }
+    html.dark #boot-splash button, html.dark #boot-splash a.boot-btn { background: #103034; color: #5eead4; border-color: rgba(45,212,191,.3); }
+    #boot-splash button.primary { background: #0f766e; color: #fff; border-color: #0f766e; }
+    html.dark #boot-splash button.primary { background: #0d9488; color: #f0fdfa; border-color: #0d9488; }
+    #boot-splash code { font-size: 10.5px; background: rgba(15,118,110,.09); padding: 1px 5px; border-radius: 5px; direction: ltr; display: inline-block; }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div id="boot-splash">
+      <div class="boot-inner">
+        <div class="boot-logo">
+          <svg width="30" height="30" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M18 34h8l3-9 5 18 4-12 2 3h6" stroke="#e8fffb" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="boot-loading">
+          <h1>جارٍ تجهيز منسّق الورديات…</h1>
+          <p>قد يستغرق التحميل الأول بضع ثوانٍ فقط.</p>
+          <div class="boot-ring"></div>
+        </div>
+        <div class="boot-error">
+          <h1>لم يبدأ التطبيق</h1>
+          <p data-boot-reason>تعذّر تشغيل التطبيق من هذا المسار.</p>
+          <ul>
+            <li>تأكد أنك فتحت ملف <code>index.html</code> وليس <code>index.template.html</code>.</li>
+            <li>إن كنت نسخت <code>index.html</code> وحده، فمجلد <code>assets</code> غير موجود بجانبه.</li>
+            <li>الأسهل: افتح <code>shiftsync-app.html</code> — نسخة واحدة لا تحتاج أي مجلدات.</li>
+            <li>أو انقر نقرًا مزدوجًا على <code>start.command</code>.</li>
+          </ul>
+          <div class="boot-actions">
+            <button class="primary" onclick="location.reload()">إعادة المحاولة</button>
+            <a class="boot-btn" href="./shiftsync-app.html">فتح النسخة الكاملة</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <noscript>
+    <div style="padding:24px;font-family:sans-serif;text-align:center">يحتاج التطبيق إلى تفعيل JavaScript لعرض منسّق الورديات.</div>
+  </noscript>
+  <script src="./assets/react.production.min.js" onerror="window.__bootFail && window.__bootFail('ملف React غير موجود في مجلد assets.')"></script>
+  <script src="./assets/react-dom.production.min.js" onerror="window.__bootFail && window.__bootFail('ملف ReactDOM غير موجود في مجلد assets.')"></script>
+  <script src="./assets/lucide.min.js" onerror="window.__bootFail && window.__bootFail('ملف الأيقونات غير موجود في مجلد assets.')"></script>
+  <script src="./assets/xlsx.full.min.js" onerror="window.__bootFail && window.__bootFail('ملف Excel غير موجود في مجلد assets.')"></script>
+  <script src="./assets/firebase-app-compat.js"></script>
+  <script src="./assets/firebase-auth-compat.js"></script>
+  <script src="./assets/firebase-firestore-compat.js"></script>
+  <script>
+    // Firebase web config — public by design, safe to ship in the client.
+    window.FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBQsW6F-Tzt5q9_yAhv5x4kwViuaq01VGg",
+      authDomain: "shiftsapp-7c881.firebaseapp.com",
+      projectId: "shiftsapp-7c881",
+      storageBucket: "shiftsapp-7c881.firebasestorage.app",
+      messagingSenderId: "436242864067",
+      appId: "1:436242864067:web:5efd2eac2d5afd4e314f76",
+      measurementId: "G-HFVVP2DPGR"
+    };
+  </script>
+  <script src="./assets/babel.min.js" onerror="window.__bootFail && window.__bootFail('ملف Babel غير موجود في مجلد assets.')"></script>
+  <script>
+    if (!window.Babel) {
+      window.__bootFail && window.__bootFail('تعذّر تشغيل Babel اللازم لترجمة واجهة التطبيق.');
+    } else {
+      Babel.registerPreset("react-classic", {
+        presets: [[Babel.availablePresets["react"], { runtime: "classic" }]]
+      });
+    }
+  </script>
+  <script type="text/babel" data-presets="react-classic">
+/*__APP_SOURCE__*/
+  </script>
+  <script>
+    window.addEventListener("error", function (event) {
+      if (!document.getElementById("boot-splash")) return;
+      var message = String((event && (event.message || event.error)) || "");
+      if (message.indexOf("__APP" + "_SOURCE__") !== -1) {
+        window.__bootFail && window.__bootFail("هذا هو ملف القالب. افتح index.html بدلًا منه.");
+      } else if (message) {
+        window.__bootFail && window.__bootFail("خطأ أثناء تشغيل الواجهة: " + message);
+      }
+    });
+  </script>
+</body>
+</html>

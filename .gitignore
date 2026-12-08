@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+._*
+
+# أدوات محلية / تثبيتات
+node_modules/
+.tools/
+
+# أرشيفات
+*.zip
+
+# ملفات محررات
+.vscode/
+.idea/
+*.swp
+
+# ملفات مؤقتة
+*.log
