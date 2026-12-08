@@ -4,6 +4,12 @@
 
 مُهيّأ للجوال والتابلت: أحجام خط مقروءة، أهداف لمس مريحة، احترام المساحات الآمنة في iPhone Pro، وتخطيط بعمودين على iPad بدل عمود واحد طويل.
 
+## الموقع المباشر
+
+<https://rayanburakan.github.io/shiftsync-doctor/>
+
+> لتفعيل دخول Google على هذا النطاق، أضف `rayanburakan.github.io` في Firebase ← Authentication ← Settings ← Authorized domains.
+
 ## طريقة التشغيل
 
 ### نسخة واحدة جاهزة (الأسهل)
