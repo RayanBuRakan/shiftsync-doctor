@@ -5191,12 +5191,41 @@ function ImportPage({ state, setState, now, showToast, navigate }) {
               <Icon name="AlertTriangle" size={13} /> لم يتعرّف المحرك على صف التواريخ، فرتّب الورديات وراء بعضها بالتسلسل. أدخل «تاريخ أول يوم في الجدول» ثم أعد التحليل، أو أرسل الملف لفحص صيغة التاريخ.
             </div>
           ) : null}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-3 py-2" style={{ background: "var(--surface-muted)", border: "1px solid var(--border)" }}>
-            <label className="flex items-center gap-2 text-[10.5px] cursor-pointer">
-              <input type="checkbox" checked={replaceAll} onChange={(e) => setReplaceAll(e.target.checked)} />
-              استبدال الجدول بالكامل (حذف {currentShiftCount} وردية موجودة حاليًا)
-            </label>
-            <span className="text-[9.5px] muted">{replaceAll ? "سيبقى فقط ما في الملف — بدون أي ورديات مؤلّفة." : "سيتم دمج الملف مع الورديات الحالية."}</span>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setReplaceAll(true)}
+              className="rounded-xl px-3 py-2.5 text-right transition"
+              style={{
+                background: replaceAll ? "var(--accent-soft)" : "var(--surface-muted)",
+                border: `1px solid ${replaceAll ? "var(--accent)" : "var(--border)"}`,
+                color: replaceAll ? "var(--accent)" : "var(--text-soft)"
+              }}
+            >
+              <span className="flex items-center gap-1.5 text-[11.5px] font-semibold">
+                <Icon name={replaceAll ? "CheckCircle2" : "Circle"} size={14} /> استبدال كامل
+              </span>
+              <span className="block text-[9.5px] mt-0.5 leading-relaxed" style={{ color: "var(--muted)" }}>
+                حذف {currentShiftCount} وردية حالية والاعتماد على الملف فقط
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setReplaceAll(false)}
+              className="rounded-xl px-3 py-2.5 text-right transition"
+              style={{
+                background: !replaceAll ? "var(--accent-soft)" : "var(--surface-muted)",
+                border: `1px solid ${!replaceAll ? "var(--accent)" : "var(--border)"}`,
+                color: !replaceAll ? "var(--accent)" : "var(--text-soft)"
+              }}
+            >
+              <span className="flex items-center gap-1.5 text-[11.5px] font-semibold">
+                <Icon name={!replaceAll ? "CheckCircle2" : "Circle"} size={14} /> دمج مع الحالي
+              </span>
+              <span className="block text-[9.5px] mt-0.5 leading-relaxed" style={{ color: "var(--muted)" }}>
+                تحديث المتشابه وإبقاء بقية وردياتك
+              </span>
+            </button>
           </div>
           {outOfRange > 0 ? <div className="mt-3 alert-soft rounded-xl px-3 py-2 text-[10px] flex items-center gap-1.5"><Icon name="Info" size={12} /> {outOfRange} وردية خارج تواريخ الروتيشنات الـ13 — لن تُستورد (عدّل تواريخ الروتيشنات من الجدول إذا لزم).</div> : null}
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 mt-4 max-h-[260px] overflow-auto scrollbar-thin pl-1">
