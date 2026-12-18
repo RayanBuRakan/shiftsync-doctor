@@ -13,6 +13,9 @@
   <meta name="theme-color" content="#0b2528" />
   <meta name="description" content="منسّق الورديات الذكي للطبيب — منصة شخصية لإدارة الروتيشنات، الشفتات، الأسرّة، الأداء السريري والتوازن العائلي." />
   <title>منسّق الورديات الذكي للطبيب</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+  <link rel="apple-touch-icon-precomposed" href="./assets/apple-touch-icon.png" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230f766e'/%3E%3Cpath d='M18 34h8l3-9 5 18 4-12 2 3h6' fill='none' stroke='%23e8fffb' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <script>
     (function () {
@@ -1493,6 +1496,149 @@ body {
   .modal-card { max-height: min(86dvh, 900px); }
 }
 
+/* ============================================================
+   Next-shift countdown strip & reminders
+   ============================================================ */
+.next-strip {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  margin-top: 20px;
+  padding: 15px 18px 17px;
+  overflow: hidden;
+}
+.next-strip::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 14px;
+  bottom: 16px;
+  width: 3px;
+  border-radius: 99px;
+  background: var(--shift, var(--accent));
+  opacity: 0.85;
+}
+.next-strip-main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.next-strip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+}
+.next-soon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--e-text);
+  background: var(--e-soft);
+}
+.next-strip-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.next-strip-time {
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.next-strip-days {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-inline-end: 2px;
+}
+.next-strip-remind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 10px;
+  flex: 1 1 240px;
+}
+.next-perm-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.next-perm-link:hover { color: var(--accent-bright); }
+.next-strip-track {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--surface-muted);
+}
+.next-strip-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  opacity: 0.8;
+}
+.next-header-chip { display: none; }
+@media (min-width: 1280px) {
+  .next-header-chip { display: inline-flex; }
+}
+@media (max-width: 760px) {
+  .next-strip {
+    margin-top: 16px;
+    padding: 14px 14px 17px;
+    gap: 11px;
+  }
+  .next-strip-main,
+  .next-strip-count,
+  .next-strip-remind {
+    flex-basis: 100%;
+  }
+  .next-strip-remind { justify-content: flex-start; }
+  .next-strip-time { font-size: 25px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .next-strip-fill { transition: none; }
+}
+
+.next-push-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--d-text);
+  background: var(--d-soft);
+  white-space: nowrap;
+}
+
 </style>
   <style>
     #boot-splash {
@@ -1979,7 +2125,7 @@ var e,n,a="function"==typeof Symbol?Symbol:{},t=a.iterator||"@@iterator",r=a.toS
 const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
 const STORE_KEY = "shiftsync-doctor-v1";
-const APP_VERSION = 1.9;
+const APP_VERSION = "1.11";
 
 const MONTHS_AR = [
   "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
@@ -2309,7 +2455,9 @@ function createInitialState(now = new Date()) {
       caffeineLimit: 3,
       autoDischarge: true,
       privacyDefault: false,
-      weekendDays: [5, 6]
+      weekendDays: [5, 6],
+      remindersEnabled: true,
+      reminderLeadMinutes: 60
     },
     meta: {
       importedAt: null,
@@ -2333,7 +2481,20 @@ function loadState() {
     Object.keys(parsed.shifts || {}).forEach((k) => {
       if (ranges.some((r) => k >= r.start && k <= r.end)) shifts[k] = parsed.shifts[k];
     });
-    return { ...parsed, shifts };
+    // Fill any newly added settings/meta keys from the defaults so older saved
+    // states (and cloud copies) keep working without a manual reset.
+    const base = createInitialState();
+    return {
+      ...base,
+      ...parsed,
+      doctor: { ...base.doctor, ...(parsed.doctor || {}) },
+      settings: { ...base.settings, ...(parsed.settings || {}) },
+      meta: { ...base.meta, ...(parsed.meta || {}) },
+      beds: Array.isArray(parsed.beds) ? parsed.beds : base.beds,
+      family: Array.isArray(parsed.family) ? parsed.family : base.family,
+      wellness: parsed.wellness && typeof parsed.wellness === "object" ? parsed.wellness : base.wellness,
+      shifts
+    };
   } catch (e) {
     console.warn("Unable to load local state", e);
     return createInitialState();
@@ -2397,6 +2558,29 @@ function nextShiftFor(state, now = new Date()) {
     if (win && win.end > now) {
       return { ...a, dateKey: key, ...win, active: false, upcoming: true };
     }
+  }
+  return null;
+}
+function upcomingShiftFor(state, now = new Date()) {
+  const today = keyOf(now);
+  for (let i = 0; i < 120; i++) {
+    const key = addDaysKey(today, i);
+    const a = getAssignment(state, key);
+    if (!a || a.type === "OFF") continue;
+    const win = shiftWindow(state, key, a.type);
+    if (win && win.start > now) {
+      return { ...a, dateKey: key, ...win, active: false, upcoming: true };
+    }
+  }
+  return null;
+}
+function previousShiftEnd(state, beforeKey) {
+  for (let i = 1; i <= 60; i++) {
+    const key = addDaysKey(beforeKey, -i);
+    const a = getAssignment(state, key);
+    if (!a || a.type === "OFF") continue;
+    const win = shiftWindow(state, key, a.type);
+    if (win) return win.end;
   }
   return null;
 }
@@ -3354,7 +3538,7 @@ function BriefingCard({ state, now, active, rotation, showToast }) {
   );
 }
 
-function TodayPage({ state, setState, now, live, navigate, showToast, openShiftModal, openRotationModal, openHandover }) {
+function TodayPage({ state, setState, now, live, navigate, showToast, openShiftModal, openRotationModal, openHandover, reminders, push }) {
   const rotation = currentRotation(state, now);
   const todayKey = keyOf(now);
   const yearEnd = state.rotations[12]?.end;
@@ -3400,6 +3584,8 @@ function TodayPage({ state, setState, now, live, navigate, showToast, openShiftM
           </div>
         </div>
       </section>
+
+      <NextShiftCountdown state={state} setState={setState} now={now} live={live} reminders={reminders} push={push} showToast={showToast} />
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 mt-5">
         <LiveShiftCard state={state} setState={setState} now={now} live={live} navigate={navigate} showToast={showToast} openShiftModal={openShiftModal} openHandover={openHandover} />
@@ -4190,7 +4376,7 @@ function monthFromText(text) {
   }
   for (const [name, idx] of MONTH_ALIASES) {
     try {
-      if (new RegExp(`(^|[^\u0621-\u064a])${name}([^\u0621-\u064a]|$)`, "u").test(lower)) return idx;
+      if (new RegExp(`(^|[^\\u0621-\\u064a])${name}([^\\u0621-\\u064a]|$)`, "u").test(lower)) return idx;
     } catch (e) { /* ignore malformed alias */ }
   }
   for (const [name, idx] of Object.entries(EN_MONTHS)) {
@@ -6718,11 +6904,26 @@ function notificationItems(state, now, live) {
   const rotStats = rotation ? rotationStats(state, rotation, now) : null;
   const family = [...state.family].filter((f) => !f.done).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const nearest = family[0];
+  const upcoming = upcomingShiftFor(state, now);
+  const cfg = reminderSettings(state);
 
   if (live?.active) {
     items.push({ icon: "Clock3", tone: "info", title: "شفتك النشط", text: `بقي ${formatDuration(live.end - now).text} على نهاية ${SHIFT_TYPES[live.type].label}.` });
-  } else if (live?.upcoming) {
-    items.push({ icon: "CalendarClock", tone: "info", title: "الشفت القادم", text: `${arabicDate(live.dateKey, { short: true })} · ${SHIFT_TYPES[live.type].label} عند ${timeLabel(live.start)}.` });
+    if (upcoming) {
+      items.push({ icon: "CalendarClock", tone: "info", title: "الشفت القادم", text: `${SHIFT_TYPES[upcoming.type].label} · ${relativeDay(upcoming.dateKey, now)} ${timeLabel(upcoming.start)} — يبدأ بعد ${reminderLeftLabel(upcoming.start - now)}.` });
+    }
+  } else if (upcoming) {
+    items.push({ icon: "CalendarClock", tone: "info", title: "الشفت القادم", text: `${arabicDate(upcoming.dateKey, { short: true })} · ${SHIFT_TYPES[upcoming.type].label} عند ${timeLabel(upcoming.start)} — يبدأ بعد ${reminderLeftLabel(upcoming.start - now)}.` });
+  }
+  if (upcoming) {
+    items.push({
+      icon: cfg.enabled ? "BellRing" : "BellOff",
+      tone: cfg.enabled ? "success" : "warn",
+      title: "تذكير الشفت القادم",
+      text: cfg.enabled
+        ? `مفعّل — سيصلك تذكير قبل ${reminderLeadLabel(cfg.leadMinutes)} من بدء الشفت، وتنبيه عند بدايته وعند آخر 15 دقيقة منه.`
+        : "موقوف — يمكنك تفعيله من بطاقة الشفت القادم أو من الإعدادات."
+    });
   }
   if ((water.water || 0) < target) {
     items.push({ icon: "Droplets", tone: (water.water || 0) < Math.floor(target / 2) ? "warn" : "info", title: "الترطيب", text: `شربت ${water.water || 0} من ${target} أكواب. ${target - (water.water || 0)} متبقية.` });
@@ -6743,14 +6944,44 @@ function notificationItems(state, now, live) {
   return items;
 }
 
-function NotificationsModal({ open, onClose, state, now, live, navigate }) {
+function NotificationsModal({ open, onClose, state, now, live, navigate, reminders, push }) {
   const items = notificationItems(state, now, live);
+  const hasUpcoming = !!upcomingShiftFor(state, now);
   const tones = {
     danger: { color: "var(--danger)", bg: "var(--danger-soft)" },
     warn: { color: "var(--e-text)", bg: "var(--e-soft)" },
     info: { color: "var(--n-text)", bg: "var(--n-soft)" },
     success: { color: "var(--d-text)", bg: "var(--d-soft)" }
   };
+  let pushCta = null;
+  if (hasUpcoming) {
+    if (push && push.status === "active") {
+      pushCta = (
+        <div className="mt-3 rounded-2xl p-3 flex items-start gap-2.5" style={{ background: "var(--d-soft)", color: "var(--d-text)" }}>
+          <Icon name="CheckCircle2" size={15} className="mt-0.5 shrink-0" />
+          <p className="text-[10.5px] leading-relaxed">إشعارات التطبيق المغلق مفعّلة — ستصلك التذكيرات من المتصفح حتى لو أغلقت التطبيق.</p>
+        </div>
+      );
+    } else if (push && (push.status === "off" || push.status === "ios-install")) {
+      pushCta = (
+        <button className="btn btn-primary w-full mt-3" disabled={push.busy} onClick={push.enable}>
+          <Icon name={push.busy ? "Loader2" : "BellRing"} size={14} className={push.busy ? "animate-spin" : ""} /> تفعيل إشعارات الشفت والتطبيق مغلق
+        </button>
+      );
+    } else if (push && push.status === "denied") {
+      pushCta = (
+        <p className="text-[10px] muted mt-3 leading-relaxed">
+          إشعارات المتصفح محظورة — التنبيهات تعمل داخل التطبيق. لتصلك والتطبيق مغلق فعّلها من إعدادات الموقع.
+        </p>
+      );
+    } else if (reminders && reminders.permission === "default") {
+      pushCta = (
+        <button className="btn btn-secondary w-full mt-3" onClick={reminders.requestPermission}>
+          <Icon name="BellRing" size={14} /> تفعيل إشعارات المتصفح للشفت القادم
+        </button>
+      );
+    }
+  }
   return (
     <Modal open={open} onClose={onClose} title="التنبيهات الذكية" subtitle="مبنية على وقتك الحقيقي وجدولك" icon="Bell" size="sm"
       footer={<button className="btn btn-primary" onClick={onClose}>تم</button>}
@@ -6769,14 +7000,18 @@ function NotificationsModal({ open, onClose, state, now, live, navigate }) {
           );
         }) : <EmptyState icon="BellOff" title="لا تنبيهات الآن" text="كل شيء تحت السيطرة." />}
       </div>
+      {pushCta}
       <button className="btn btn-secondary w-full mt-3" onClick={() => { onClose(); navigate("today"); }}><Icon name="LayoutDashboard" size={14} /> العودة للوحة اليوم</button>
     </Modal>
   );
 }
 
-function SettingsModal({ open, onClose, state, setState, showToast, now, cloud }) {
+function SettingsModal({ open, onClose, state, setState, showToast, now, cloud, reminders, push }) {
   const [resetOpen, setResetOpen] = useState(false);
   const fileRef = useRef(null);
+  const cfg = reminderSettings(state);
+  const pushActive = !!(push && push.status === "active");
+  const localRowHidden = pushActive && reminders && reminders.permission === "granted";
   const bytes = new Blob([JSON.stringify(state)]).size;
   const storageLabel = bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
@@ -6865,6 +7100,131 @@ function SettingsModal({ open, onClose, state, setState, showToast, now, cloud }
               <div><label className="field-label">هدف الماء</label><input type="number" min="4" max="16" className="field" value={state.settings.targetWater} onChange={(e) => patchSettings("targetWater", clamp(Number(e.target.value), 4, 16))} /></div>
               <div><label className="field-label">حد الكافيين</label><input type="number" min="1" max="6" className="field" value={state.settings.caffeineLimit} onChange={(e) => patchSettings("caffeineLimit", clamp(Number(e.target.value), 1, 6))} /></div>
             </div>
+
+            <div className="hairline my-3" />
+            <div className="rounded-2xl p-3" style={{ background: "var(--surface-muted)", border: "1px solid var(--border)" }}>
+              <div className="flex items-center gap-2.5 mb-3">
+                <span className="icon-box icon-box-sm" style={{ background: "var(--e-soft)", color: "var(--e-text)" }}><Icon name="BellRing" size={15} /></span>
+                <div>
+                  <p className="text-[11.5px] font-semibold">تنبيهات الشفت القادم</p>
+                  <p className="text-[9.5px] muted mt-0.5">عدّاد وتذكير قبل بدء الشفت</p>
+                </div>
+              </div>
+              <Toggle
+                checked={cfg.enabled}
+                onChange={(v) => {
+                  patchSettings("remindersEnabled", v);
+                  if (v && reminders && reminders.permission === "default") reminders.requestPermission();
+                  else if (v && reminders && reminders.permission === "denied") showToast("تم تفعيل التنبيه داخل التطبيق — إشعارات المتصفح محظورة من إعداداته.", "BellRing");
+                  else showToast(v ? "تم تفعيل تنبيهات الشفت القادم." : "تم إيقاف تنبيهات الشفت القادم.", v ? "BellRing" : "BellOff");
+                }}
+                label="تفعيل التنبيهات"
+                description="داخل التطبيق + إشعارات المتصفح إن سُمح بها"
+              />
+              <div className="mt-3">
+                <p className="text-[10px] muted mb-1.5">وقت التذكير قبل بدء الشفت</p>
+                <Segmented size="sm" value={cfg.leadMinutes} onChange={(v) => patchSettings("reminderLeadMinutes", v)} options={REMINDER_LEADS} />
+              </div>
+              {push ? (
+                <div className="mt-3 rounded-xl p-3" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold inline-flex items-center gap-1.5">
+                        <Icon name="BellRing" size={13} style={{ color: "var(--accent)" }} />
+                        إشعارات والتطبيق مغلق
+                      </p>
+                      <p className="text-[9.5px] muted mt-1 leading-relaxed">
+                        {push.status === "active"
+                          ? "مفعّلة — يرسل المتصفح التذكير حتى لو أغلقت التطبيق (خلال دقيقة من الموعد)."
+                          : push.status === "checking"
+                          ? "جارٍ التحقق من إشعارات التطبيق المغلق…"
+                          : push.status === "ios-install"
+                          ? "على iPhone: أضف التطبيق إلى الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية) ثم افتحه من الأيقونة وفعّل الإشعارات."
+                          : push.status === "denied"
+                          ? "إشعارات المتصفح محظورة لهذا الموقع. فعّلها من إعدادات الموقع (أيقونة القفل بجانب العنوان) ثم أعد المحاولة."
+                          : push.status === "unsupported"
+                          ? pushUnsupportedHint()
+                          : "فعّلها لتصلك التذكيرات من المتصفح حتى لو أغلقت التطبيق."}
+                      </p>
+                    </div>
+                    {push.status === "active" ? (
+                      <span className="inline-flex items-center gap-1 shrink-0 text-[10px] font-medium" style={{ color: "var(--d-text)" }}>
+                        <Icon name="CheckCircle2" size={13} /> مفعّلة
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {push.status === "off" ? (
+                    <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                      <button className="btn btn-primary btn-sm" disabled={push.busy} onClick={push.enable}>
+                        <Icon name={push.busy ? "Loader2" : "BellRing"} size={13} className={push.busy ? "animate-spin" : ""} />
+                        {push.busy ? "جارٍ التفعيل…" : "تفعيل إشعارات مغلقة التطبيق"}
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {push.status === "active" ? (
+                    <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                      <button className="btn btn-secondary btn-sm" disabled={push.busy} onClick={push.sendTest}>
+                        <Icon name={push.busy ? "Loader2" : "Send"} size={13} className={push.busy ? "animate-spin" : ""} />
+                        إشعار تجريبي
+                      </button>
+                      <button className="btn btn-ghost btn-sm" disabled={push.busy} onClick={push.disable}>
+                        <Icon name="BellOff" size={13} /> إيقاف
+                      </button>
+                      {push.error ? <span className="text-[9.5px]" style={{ color: "var(--danger)" }}>{push.error}</span> : null}
+                    </div>
+                  ) : null}
+
+                  {push.status === "denied" ? (
+                    <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                      <button className="btn btn-secondary btn-sm" disabled={push.busy} onClick={push.enable}>
+                        <Icon name="RefreshCw" size={13} /> إعادة المحاولة
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {push.status === "ios-install" ? (
+                    <p className="text-[9.5px] muted mt-2 leading-relaxed">
+                      بعد التثبيت على الشاشة الرئيسية، افتح التطبيق من الأيقونة ثم فعّل الإشعارات من هنا.
+                    </p>
+                  ) : null}
+
+                  {pushActive && push.syncError ? (
+                    <p className="text-[9.5px] mt-2 leading-relaxed" style={{ color: "var(--warn)" }}>
+                      تعذّرت مزامنة جدول التذكيرات مع الخادم.{" "}
+                      <button type="button" className="underline font-medium" onClick={push.resync}>إعادة المحاولة</button>
+                    </p>
+                  ) : null}
+                  {!pushActive && push.error ? (
+                    <p className="text-[9.5px] mt-2 leading-relaxed" style={{ color: "var(--danger)" }}>{push.error}</p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {!localRowHidden ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {reminders && reminders.permission === "granted" ? (
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-medium" style={{ color: "var(--d-text)" }}><Icon name="CheckCircle2" size={13} /> إشعارات المتصفح مفعّلة</span>
+                  ) : reminders && reminders.permission === "denied" ? (
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-medium" style={{ color: "var(--danger)" }}><Icon name="BellOff" size={13} /> إشعارات المتصفح محظورة</span>
+                  ) : reminders && reminders.permission === "unsupported" ? (
+                    <span className="text-[10px] muted">المتصفح لا يدعم إشعارات النظام</span>
+                  ) : reminders ? (
+                    <button className="btn btn-secondary btn-sm" onClick={reminders.requestPermission}><Icon name="Bell" size={13} /> تفعيل إشعارات المتصفح</button>
+                  ) : null}
+                  {reminders && reminders.permission !== "unsupported" ? (
+                    <button className="btn btn-secondary btn-sm" onClick={reminders.sendTest}><Icon name="BellRing" size={13} /> إشعار تجريبي</button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <p className="text-[9.5px] muted mt-2.5 leading-relaxed">
+                {pushActive
+                  ? "تصلك التذكيرات من المتصفح حتى لو كان التطبيق مغلقاً، إضافة إلى التنبيهات داخل التطبيق أثناء فتحه."
+                  : "تصلك التذكيرات داخل التطبيق ما دام مفتوحاً. لتصلك والتطبيق مغلق فعّل «إشعارات مغلقة التطبيق» (يتطلب فتح التطبيق من رابط https)."}
+              </p>
+            </div>
           </section>
         </div>
 
@@ -6898,6 +7258,909 @@ function SettingsModal({ open, onClose, state, setState, showToast, now, cloud }
       />
     </>
   );
+}
+
+
+/* ===== 75-reminders.jsx ===== */
+/* ============================================================
+   Next-shift countdown & reminders
+   ============================================================ */
+const REMINDER_LOG_KEY = "shiftsync-reminder-log-v1";
+const END_ALERT_WINDOW_MS = 15 * 60000;
+const START_ALERT_WINDOW_MS = 5 * 60000;
+const REMINDER_LEADS = [
+  { value: 15, label: "15 د" },
+  { value: 30, label: "30 د" },
+  { value: 60, label: "ساعة" },
+  { value: 120, label: "ساعتان" }
+];
+
+function reminderSettings(state) {
+  const s = (state && state.settings) || {};
+  const lead = Number(s.reminderLeadMinutes);
+  return {
+    enabled: s.remindersEnabled !== false,
+    leadMinutes: REMINDER_LEADS.some((l) => l.value === lead) ? lead : 60
+  };
+}
+function reminderLeadLabel(minutes) {
+  const m = Number(minutes) || 60;
+  if (m === 60) return "ساعة";
+  if (m === 120) return "ساعتين";
+  return `${m} دقيقة`;
+}
+function reminderLeftLabel(ms) {
+  const d = formatDuration(Math.max(0, ms));
+  return d.days > 0 ? `${d.days} يوم ${d.text}` : d.text;
+}
+
+/* ---------------- Browser notification helpers ---------------- */
+function reminderPermission() {
+  if (typeof Notification === "undefined") return "unsupported";
+  return Notification.permission || "default";
+}
+function loadReminderLog() {
+  try {
+    const raw = localStorage.getItem(REMINDER_LOG_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+function saveReminderLog(log) {
+  try {
+    const cutoff = Date.now() - 14 * 86400000;
+    const pruned = {};
+    Object.keys(log).forEach((k) => {
+      if (Number(log[k]) > cutoff) pruned[k] = log[k];
+    });
+    localStorage.setItem(REMINDER_LOG_KEY, JSON.stringify(pruned));
+  } catch (e) {}
+}
+function pushBrowserNotification(title, options = {}) {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return false;
+  try {
+    const n = new Notification(title, {
+      dir: "rtl",
+      lang: "ar",
+      tag: options.tag || "shiftsync-reminder",
+      body: options.body || ""
+    });
+    n.onclick = () => {
+      try { window.focus(); } catch (e) {}
+      n.close();
+    };
+    return true;
+  } catch (e) {
+    // Some mobile browsers only allow notifications from a service worker;
+    // the in-app toast still fires, so we just skip the system notification.
+    return false;
+  }
+}
+
+/* ---------------- Which reminder is due right now? ---------------- */
+function dueShiftReminders(state, now, live) {
+  const cfg = reminderSettings(state);
+  if (!cfg.enabled) return [];
+  const due = [];
+  const t = now.getTime();
+  const upcoming = upcomingShiftFor(state, now);
+
+  if (upcoming) {
+    const label = SHIFT_TYPES[upcoming.type].label;
+    const startMs = upcoming.start.getTime();
+    const leadMs = cfg.leadMinutes * 60000;
+    if (t >= startMs - leadMs && t < startMs) {
+      const left = reminderLeftLabel(startMs - t);
+      const when = `${relativeDay(upcoming.dateKey, now)} عند ${timeLabel(upcoming.start)}`;
+      due.push({
+        key: `${upcoming.dateKey}:${upcoming.type}:before`,
+        kind: "before",
+        icon: "BellRing",
+        title: `اقترب موعد شفتك ${label}`,
+        body: `يبدأ ${when} · بعد ${left}`,
+        message: `اقترب موعد شفتك ${label} — يبدأ ${when} (بعد ${left}).`
+      });
+    }
+  }
+
+  // "حان الموعد" is checked on the day itself: by the time the shift starts it
+  // is the active shift, so it is no longer returned by upcomingShiftFor().
+  const todayKey = keyOf(now);
+  [todayKey, addDaysKey(todayKey, -1)].forEach((key) => {
+    const a = getAssignment(state, key);
+    if (!a || a.type === "OFF") return;
+    const win = shiftWindow(state, key, a.type);
+    if (!win) return;
+    const startMs = win.start.getTime();
+    if (t >= startMs && t < startMs + START_ALERT_WINDOW_MS) {
+      const label = SHIFT_TYPES[a.type].label;
+      const when = `${arabicDate(key, { noYear: true })} · ${timeLabel(win.start)}`;
+      due.push({
+        key: `${key}:${a.type}:start`,
+        kind: "start",
+        icon: "AlarmClock",
+        title: `حان موعد شفتك ${label}`,
+        body: when,
+        message: `حان موعد شفتك ${label} — ${when}. يومًا موفقًا!`
+      });
+    }
+  });
+
+  if (live && live.active) {
+    const leftMs = live.end.getTime() - t;
+    if (leftMs > 0 && leftMs <= END_ALERT_WINDOW_MS) {
+      const left = formatDuration(leftMs).text;
+      const label = SHIFT_TYPES[live.type].label;
+      due.push({
+        key: `${live.dateKey}:${live.type}:end`,
+        kind: "end",
+        icon: "Clock3",
+        title: `شارف شفتك ${label} على الانتهاء`,
+        body: `بقي ${left} على نهاية الشفت · جهّز ملاحظات التسليم.`,
+        message: `بقي ${left} على نهاية شفتك ${label}. جهّز ملاحظات التسليم.`
+      });
+    }
+  }
+
+  return due;
+}
+
+/* ---------------- Hook: fires reminders once each ---------------- */
+function useShiftReminders({ state, live, now, showToast }) {
+  const [permission, setPermission] = useState(reminderPermission);
+  const logRef = useRef(null);
+  if (logRef.current === null) logRef.current = loadReminderLog();
+
+  useEffect(() => {
+    const sync = () => setPermission(reminderPermission());
+    sync();
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    const due = dueShiftReminders(state, now, live);
+    if (!due.length) return;
+    const log = logRef.current;
+    let changed = false;
+    due.forEach((item) => {
+      if (log[item.key]) return;
+      log[item.key] = Date.now();
+      changed = true;
+      showToast(item.message, item.icon || "BellRing");
+      pushBrowserNotification(item.title, { body: item.body, tag: item.key });
+    });
+    if (changed) saveReminderLog(log);
+  }, [state, now, live, showToast]);
+
+  const requestPermission = useCallback(async () => {
+    if (typeof Notification === "undefined") {
+      setPermission("unsupported");
+      showToast("هذا المتصفح لا يدعم إشعارات النظام — ستصلك التنبيهات داخل التطبيق.", "BellOff");
+      return "unsupported";
+    }
+    if (Notification.permission === "granted") {
+      setPermission("granted");
+      return "granted";
+    }
+    if (Notification.permission === "denied") {
+      setPermission("denied");
+      showToast("إشعارات المتصفح محظورة من إعداداته — التنبيهات ستصلك داخل التطبيق. فعّلها من أيقونة القفل بجانب العنوان.", "BellOff");
+      return "denied";
+    }
+    try {
+      const result = await new Promise((resolve) => {
+        let settled = false;
+        const done = (value) => {
+          if (!settled) {
+            settled = true;
+            resolve(value || "default");
+          }
+        };
+        const maybe = Notification.requestPermission(done);
+        if (maybe && typeof maybe.then === "function") maybe.then(done).catch(() => done("default"));
+      });
+      setPermission(result);
+      if (result === "granted") showToast("تم تفعيل إشعارات المتصفح — سنذكّرك قبل الشفت القادم.", "BellRing");
+      else showToast("لم يُسمح بالإشعارات — ستصلك التنبيهات داخل التطبيق فقط.", "BellOff");
+      return result;
+    } catch (e) {
+      showToast("تعذّر طلب إذن الإشعارات من المتصفح.", "AlertCircle");
+      return "default";
+    }
+  }, [showToast]);
+
+  const sendTest = useCallback(async () => {
+    let perm = reminderPermission();
+    if (perm === "default") perm = await requestPermission();
+    setPermission(perm);
+    const freshNow = new Date();
+    const up = upcomingShiftFor(state, freshNow);
+    const cfg = reminderSettings(state);
+    const body = up
+      ? `شفتك القادم ${SHIFT_TYPES[up.type].label} · ${relativeDay(up.dateKey, freshNow)} ${timeLabel(up.start)} — سنذكّرك قبل ${reminderLeadLabel(cfg.leadMinutes)}.`
+      : "هذه تجربة إشعار من منسّق الورديات الذكي.";
+    if (perm === "granted") {
+      const sent = pushBrowserNotification("تنبيه تجريبي · منسّق الورديات", { body, tag: "shiftsync-test" });
+      if (!sent) showToast("المتصفح لم يُظهر الإشعار هنا — ستصلك التنبيهات داخل التطبيق.", "BellOff");
+      else showToast("أرسلنا إشعاراً تجريبياً — تحقق من مركز الإشعارات.", "BellRing");
+    } else {
+      showToast(body, "BellRing");
+    }
+  }, [state, requestPermission, showToast]);
+
+  return {
+    supported: typeof Notification !== "undefined",
+    permission,
+    requestPermission,
+    sendTest
+  };
+}
+
+/* ---------------- Today-page countdown strip ---------------- */
+function NextShiftCountdown({ state, setState, now, live, reminders, push, showToast }) {
+  const cfg = reminderSettings(state);
+  const upcoming = upcomingShiftFor(state, now);
+  const active = live && live.active ? live : null;
+  if (!upcoming && !active) return null;
+
+  const countingToStart = !!upcoming;
+  const target = upcoming || active;
+  const type = target.type;
+  const meta = SHIFT_TYPES[type] || SHIFT_TYPES.OFF;
+  const diffMs = countingToStart ? upcoming.start.getTime() - now.getTime() : active.end.getTime() - now.getTime();
+  const left = formatDuration(Math.max(0, diffMs));
+  const urgent = countingToStart && diffMs <= 60 * 60 * 1000;
+
+  const prevEnd = countingToStart ? previousShiftEnd(state, upcoming.dateKey) : null;
+  const span = prevEnd && countingToStart ? upcoming.start.getTime() - prevEnd.getTime() : 0;
+  const progress = span > 0 ? clamp(((now.getTime() - prevEnd.getTime()) / span) * 100, 0, 100) : 0;
+
+  const setEnabled = (value) => {
+    setState((prev) => ({ ...prev, settings: { ...prev.settings, remindersEnabled: value } }));
+  };
+  const toggleReminders = async () => {
+    if (cfg.enabled) {
+      setEnabled(false);
+      showToast("تم إيقاف تنبيهات الشفت القادم.", "BellOff");
+      return;
+    }
+    setEnabled(true);
+    if (reminders.permission === "default") {
+      reminders.requestPermission();
+    } else if (reminders.permission === "unsupported") {
+      showToast("تم تفعيل التنبيهات — ستصلك داخل التطبيق لأن المتصفح لا يدعم إشعارات النظام.", "BellRing");
+    } else if (reminders.permission === "denied") {
+      showToast("تم تفعيل التنبيه داخل التطبيق — إشعارات المتصفح محظورة من إعداداته.", "BellRing");
+    } else {
+      showToast(`تم تفعيل تنبيهات الشفت القادم — سنذكّرك قبل ${reminderLeadLabel(cfg.leadMinutes)}.`, "BellRing");
+    }
+  };
+  const setLead = (value) => {
+    setState((prev) => ({ ...prev, settings: { ...prev.settings, reminderLeadMinutes: value } }));
+    showToast(`سيصلك التذكير قبل ${reminderLeadLabel(value)} من بدء الشفت.`, "BellRing");
+  };
+
+  const detail = countingToStart
+    ? `${relativeDay(upcoming.dateKey, now)} · ${arabicDate(upcoming.dateKey, { noYear: true })} · ${timeLabel(upcoming.start)} — ${timeLabel(upcoming.end)} (${formatHours(upcoming.hours)} ساعات)`
+    : `${arabicDate(active.dateKey, { noYear: true })} · ${timeLabel(active.start)} — ${timeLabel(active.end)}`;
+
+  let pushAction = null;
+  if (cfg.enabled) {
+    if (push && push.status === "checking") {
+      pushAction = null;
+    } else if (push && push.status === "active") {
+      pushAction = (
+        <span className="next-push-badge" title="تصلك التذكيرات من المتصفح حتى لو كان التطبيق مغلقاً">
+          <Icon name="CheckCircle2" size={12} /> إشعارات مغلقة التطبيق مفعّلة
+        </span>
+      );
+    } else if (push && push.status === "denied") {
+      pushAction = <span className="text-[9.5px] muted">إشعارات المتصفح محظورة — التنبيهات تعمل داخل التطبيق.</span>;
+    } else if (push && push.status === "ios-install") {
+      pushAction = (
+        <button type="button" className="next-perm-link" onClick={push.enable}>
+          <Icon name="Bell" size={12} /> إشعارات مغلقة التطبيق (أضف للشاشة الرئيسية)
+        </button>
+      );
+    } else if (push && push.status === "off") {
+      pushAction = (
+        <button type="button" className="next-perm-link" onClick={push.enable} disabled={push.busy}>
+          <Icon name={push.busy ? "Loader2" : "Bell"} size={12} className={push.busy ? "animate-spin" : ""} /> تفعيل الإشعارات والتطبيق مغلق
+        </button>
+      );
+    } else if (reminders.permission === "default") {
+      pushAction = (
+        <button type="button" className="next-perm-link" onClick={reminders.requestPermission}>
+          <Icon name="Bell" size={12} /> تفعيل إشعارات المتصفح أيضاً
+        </button>
+      );
+    } else if (reminders.permission === "denied") {
+      pushAction = <span className="text-[9.5px] muted">إشعارات المتصفح محظورة — التنبيهات تعمل داخل التطبيق.</span>;
+    }
+  }
+
+  return (
+    <div className="panel next-strip anim" style={{ "--shift": meta.color }}>
+      <div className="next-strip-main">
+        <span className="next-strip-icon" style={{ background: meta.soft, color: meta.text }}>
+          <TypeIcon type={type} size={19} />
+        </span>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="eyebrow">{countingToStart ? "الشفت القادم" : "الشفت الحالي"}</span>
+            <ShiftBadge type={type} code={target.code} size="sm" />
+            {urgent ? <span className="next-soon"><span className="dot-live" /> قريب</span> : null}
+          </div>
+          <p className="text-[11.5px] muted mt-1 leading-relaxed">
+            {detail}
+            {target.code ? ` · ${ZONE_CODES[target.code]?.label || target.code}` : ""}
+          </p>
+        </div>
+      </div>
+
+      <div className="next-strip-count">
+        <span className="text-[10px] muted leading-none">{countingToStart ? "يبدأ بعد" : "ينتهي بعد"}</span>
+        <span className="countdown display-title next-strip-time">
+          {left.days > 0 ? <span className="next-strip-days">{left.days} يوم </span> : null}
+          {left.text}
+        </span>
+      </div>
+
+      <div className="next-strip-remind">
+        <button
+          type="button"
+          className={`btn btn-sm ${cfg.enabled ? "btn-primary" : "btn-secondary"}`}
+          onClick={toggleReminders}
+          aria-pressed={cfg.enabled}
+        >
+          <Icon name={cfg.enabled ? "BellRing" : "BellOff"} size={14} />
+          {cfg.enabled ? "التنبيهات مفعّلة" : "تفعيل التنبيه"}
+        </button>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="text-[10px] muted">ذكّرني قبل</span>
+          <Segmented size="sm" value={cfg.leadMinutes} onChange={setLead} options={REMINDER_LEADS} />
+        </div>
+        {pushAction}
+      </div>
+
+      {countingToStart && span > 0 ? (
+        <div className="next-strip-track" aria-hidden="true">
+          <div className="next-strip-fill" style={{ width: `${progress}%`, background: meta.color }} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+
+/* ===== 76-webpush.jsx ===== */
+/* ============================================================
+   Background Web Push — works even when the app is closed
+   ------------------------------------------------------------
+   - Registers sw.js (must be served from the app root).
+   - Subscribes to PushManager with our VAPID public key.
+   - Syncs the upcoming-shifts plan to the Cloudflare Worker,
+     which sends reminders on a per-minute cron.
+   ============================================================ */
+const PUSH_API_BASE = "https://shiftsync-push.rayan-em-board.workers.dev";
+const PUSH_VAPID_PUBLIC_KEY = "BBm0urykhxfJZM3T0OzC4f-OiCQpbEP6y_3-yrtQv1BFdwlrlMEOJv2OCbGYcO3j6XynOh_FYXCEQH4z1qqvrHA";
+const PUSH_KEY_STORAGE = "shiftsync-push-key-v1";
+const PUSH_SCAN_DAYS = 60;
+
+function pushRuntimeSupported() {
+  if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return false;
+  if (typeof Notification === "undefined") return false;
+  const proto = window.location.protocol;
+  const host = window.location.hostname;
+  return proto === "https:" || host === "localhost" || host === "127.0.0.1";
+}
+
+function isLikelyIOS() {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  if (/iPad|iPhone|iPod/.test(ua)) return true;
+  return /Macintosh/.test(ua) && typeof navigator.maxTouchPoints === "number" && navigator.maxTouchPoints > 1;
+}
+
+function isStandalonePWA() {
+  if (typeof window === "undefined") return false;
+  try {
+    if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+  } catch (e) {}
+  return !!(navigator && navigator.standalone === true);
+}
+
+function urlBase64ToUint8Array(value) {
+  const s = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  const pad = s.length % 4 ? "=".repeat(4 - (s.length % 4)) : "";
+  const bin = atob(s + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function pushBytesToBase64Url(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function getPushKey() {
+  try {
+    const key = localStorage.getItem(PUSH_KEY_STORAGE);
+    return key && /^[A-Za-z0-9_-]{24,96}$/.test(key) ? key : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function getOrCreatePushKey() {
+  const existing = getPushKey();
+  if (existing) return existing;
+  try {
+    const key = pushBytesToBase64Url(crypto.getRandomValues(new Uint8Array(24)));
+    localStorage.setItem(PUSH_KEY_STORAGE, key);
+    return key;
+  } catch (e) {
+    return null;
+  }
+}
+
+function clearPushKey() {
+  try { localStorage.removeItem(PUSH_KEY_STORAGE); } catch (e) {}
+}
+
+function pushUnsupportedMessage() {
+  if (typeof window !== "undefined") {
+    if (window.location.protocol === "file:") {
+      return "إشعارات التطبيق المغلق تحتاج فتح التطبيق من رابط https (مثل نسخة GitHub Pages) وليس من ملف محلي.";
+    }
+    const host = window.location.hostname;
+    if (window.location.protocol === "http:" && host !== "localhost" && host !== "127.0.0.1") {
+      return "إشعارات التطبيق المغلق تحتاج رابطاً آمناً https.";
+    }
+  }
+  return "هذا المتصفح لا يدعم إشعارات التطبيق المغلق — التنبيهات داخل التطبيق تعمل.";
+}
+
+function pushUnsupportedHint() {
+  return `${pushUnsupportedMessage()} يمكنك استخدام إشعارات المتصفح أثناء فتح التطبيق من الأسفل.`;
+}
+
+function pushErrorText(error) {
+  const msg = String((error && error.message) || error || "");
+  if (/no_local_storage/.test(msg)) return "تعذّر حفظ مفتاح الإشعارات في المتصفح (المساحة المحلية معطّلة؟).";
+  if (/denied|NotAllowed|permission/i.test(msg)) return "المتصفح رفض الإذن بالإشعارات. فعّلها من إعدادات الموقع ثم أعد المحاولة.";
+  if (/missing_vapid|push service|registration|no-sw|AbortError|not supported/i.test(msg)) {
+    return "تعذّر تسجيل خدمة الإشعارات في هذا المتصفح. تأكد من فتح التطبيق عبر https ومن تحديث المتصفح.";
+  }
+  if (/Failed to fetch|NetworkError|abort|timeout|Load failed/i.test(msg)) return "تعذّر الاتصال بخادم الإشعارات. تحقق من الإنترنت ثم أعد المحاولة.";
+  if (/invalid_subscription|invalid_key/.test(msg)) return "رفض الخادم اشتراك الإشعارات. أعد المحاولة أو حدّث التطبيق.";
+  return "تعذّر تفعيل إشعارات التطبيق المغلق. حاول مرة أخرى.";
+}
+
+function requestPushPermission() {
+  if (typeof Notification === "undefined") return Promise.resolve("unsupported");
+  if (Notification.permission === "granted") return Promise.resolve("granted");
+  if (Notification.permission === "denied") return Promise.resolve("denied");
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (value) => {
+      if (!settled) {
+        settled = true;
+        resolve(value || "default");
+      }
+    };
+    try {
+      const maybe = Notification.requestPermission(done);
+      if (maybe && typeof maybe.then === "function") maybe.then(done).catch(() => done("default"));
+    } catch (e) {
+      done("default");
+    }
+  });
+}
+
+async function ensurePushRegistration() {
+  if (!("serviceWorker" in navigator)) throw new Error("no-sw");
+  const reg = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+  try {
+    await navigator.serviceWorker.ready;
+  } catch (e) {}
+  return reg;
+}
+
+async function pushApiCall(path, payload, timeoutMs = 18000) {
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch(`${PUSH_API_BASE}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller ? controller.signal : undefined
+    });
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    return { ok: res.ok, status: res.status, data: data || {} };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function pushSubscribeOnServer(subscription, key, schedule) {
+  const res = await pushApiCall("/api/subscribe", {
+    key,
+    subscription: typeof subscription.toJSON === "function" ? subscription.toJSON() : subscription,
+    schedule,
+    tz: schedule.tz
+  });
+  if (!res.ok) throw new Error((res.data && res.data.error) || `http_${res.status}`);
+  return res.data || {};
+}
+
+function buildPushSchedule(state, now, override = {}) {
+  const cfg = reminderSettings(state);
+  const todayKey = keyOf(now);
+  const nowMs = now.getTime();
+  const shifts = [];
+  for (let i = -2; i <= PUSH_SCAN_DAYS; i++) {
+    const key = addDaysKey(todayKey, i);
+    const a = getAssignment(state, key);
+    if (!a || a.type === "OFF") continue;
+    const win = shiftWindow(state, key, a.type);
+    if (!win) continue;
+    const start = win.start.getTime();
+    const end = win.end.getTime();
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+    if (end <= nowMs - 6 * 3600000) continue;
+    shifts.push({
+      id: `${key}:${a.type}`,
+      dateKey: key,
+      type: a.type,
+      label: (SHIFT_TYPES[a.type] && SHIFT_TYPES[a.type].label) || a.type,
+      start,
+      end,
+      startLabel: timeLabel(win.start),
+      endLabel: timeLabel(win.end)
+    });
+  }
+  let tz = "UTC";
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) {}
+  return {
+    tz,
+    enabled: override.enabled !== undefined ? !!override.enabled : cfg.enabled,
+    leadMinutes: override.leadMinutes !== undefined ? override.leadMinutes : cfg.leadMinutes,
+    doctorName: (state.doctor && state.doctor.name) || "",
+    shifts
+  };
+}
+
+function initialPushStatus() {
+  if (!pushRuntimeSupported()) return "unsupported";
+  if (isLikelyIOS() && !isStandalonePWA()) return "ios-install";
+  if (typeof Notification !== "undefined" && Notification.permission === "denied") return "denied";
+  return "checking";
+}
+
+function useBackgroundPush({ state, setState, showToast }) {
+  const [status, setStatus] = useState(initialPushStatus);
+  const [permission, setPermission] = useState(() => reminderPermission());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [syncError, setSyncError] = useState(false);
+  const [lastSyncAt, setLastSyncAt] = useState(null);
+  const [lastTestAt, setLastTestAt] = useState(null);
+  const [shiftsScheduled, setShiftsScheduled] = useState(0);
+  const [syncNonce, setSyncNonce] = useState(0);
+
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const statusRef = useRef(status);
+  statusRef.current = status;
+  const busyRef = useRef(false);
+  const lastSigRef = useRef("");
+
+  const setStatusSafe = useCallback((next) => {
+    statusRef.current = next;
+    setStatus(next);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const perm = reminderPermission();
+    setPermission(perm);
+    if (!pushRuntimeSupported()) {
+      setStatusSafe("unsupported");
+      return;
+    }
+    if (isLikelyIOS() && !isStandalonePWA()) {
+      setStatusSafe("ios-install");
+      return;
+    }
+    if (perm === "denied") {
+      setStatusSafe("denied");
+      return;
+    }
+    if (perm !== "granted") {
+      setStatusSafe("off");
+      return;
+    }
+    let hasSub = false;
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("./");
+      const sub = reg ? await reg.pushManager.getSubscription() : null;
+      hasSub = !!sub && !!getPushKey();
+    } catch (e) {
+      hasSub = false;
+    }
+    setStatusSafe(hasSub ? "active" : "off");
+  }, [setStatusSafe]);
+
+  useEffect(() => {
+    refresh();
+    const onFocus = () => refresh();
+    const onVisibility = () => { if (document.visibilityState === "visible") refresh(); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [refresh]);
+
+  const enable = useCallback(async () => {
+    if (busyRef.current) return false;
+    if (!pushRuntimeSupported()) {
+      showToast(pushUnsupportedMessage(), "BellOff");
+      return false;
+    }
+    if (isLikelyIOS() && !isStandalonePWA()) {
+      setStatusSafe("ios-install");
+      showToast("على iPhone: أضف التطبيق إلى الشاشة الرئيسية أولاً (مشاركة ← إضافة إلى الشاشة الرئيسية)، ثم افتحه من الأيقونة وفعّل الإشعارات.", "BellOff");
+      return false;
+    }
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      let perm = reminderPermission();
+      if (perm === "default") perm = await requestPushPermission();
+      setPermission(perm);
+      if (perm === "denied") {
+        setStatusSafe("denied");
+        showToast("إشعارات المتصفح محظورة لهذا الموقع. فعّلها من إعدادات الموقع (أيقونة القفل بجانب العنوان) ثم أعد المحاولة.", "BellOff");
+        return false;
+      }
+      if (perm !== "granted") {
+        showToast("لم يُسمح بالإشعارات — ستصلك التنبيهات داخل التطبيق فقط.", "BellOff");
+        return false;
+      }
+      const reg = await ensurePushRegistration();
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(PUSH_VAPID_PUBLIC_KEY)
+        });
+      }
+      const key = getOrCreatePushKey();
+      if (!key) throw new Error("no_local_storage");
+      const freshState = stateRef.current;
+      const schedule = buildPushSchedule(freshState, new Date(), { enabled: true });
+      const data = await pushSubscribeOnServer(sub, key, schedule);
+      lastSigRef.current = JSON.stringify(schedule);
+      setShiftsScheduled(Number(data.shiftsCount) || 0);
+      setLastSyncAt(Date.now());
+      setSyncError(false);
+      setError(null);
+      setStatusSafe("active");
+      if (freshState.settings && freshState.settings.remindersEnabled === false) {
+        setState((prev) => ({
+          ...prev,
+          settings: { ...prev.settings, remindersEnabled: true }
+        }));
+      }
+      showToast(
+        schedule.shifts.length
+          ? "تم تفعيل إشعارات الشفتات — ستصلك من المتصفح حتى لو كان التطبيق مغلقاً."
+          : "تم تفعيل إشعارات الشفتات. أضف وردياتك في الجدول لتبدأ التذكيرات.",
+        "BellRing"
+      );
+      return true;
+    } catch (e) {
+      console.warn("Push enable failed", e);
+      const msg = pushErrorText(e);
+      setError(msg);
+      const permNow = reminderPermission();
+      setPermission(permNow);
+      if (permNow === "denied") setStatusSafe("denied");
+      else if (statusRef.current !== "active") setStatusSafe("off");
+      showToast(msg, "AlertTriangle");
+      return false;
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }, [setState, setStatusSafe, showToast]);
+
+  const disable = useCallback(async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const key = getPushKey();
+      if (key) {
+        try { await pushApiCall("/api/unsubscribe", { key }); } catch (e) {}
+      }
+      try {
+        const reg = await navigator.serviceWorker.getRegistration("./");
+        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        if (sub) await sub.unsubscribe();
+      } catch (e) {}
+      clearPushKey();
+      lastSigRef.current = "";
+      setShiftsScheduled(0);
+      setLastSyncAt(null);
+      setLastTestAt(null);
+      setSyncError(false);
+      setStatusSafe(reminderPermission() === "denied" ? "denied" : "off");
+      showToast("تم إيقاف إشعارات التطبيق المغلق. التنبيهات داخل التطبيق ما زالت تعمل.", "BellOff");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }, [setStatusSafe, showToast]);
+
+  const sendTest = useCallback(async () => {
+    if (busyRef.current) return false;
+    const key = getPushKey();
+    if (!key) {
+      showToast("فعّل إشعارات التطبيق المغلق أولاً.", "BellOff");
+      return false;
+    }
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      let res = await pushApiCall("/api/test", { key });
+      if (res.status === 404 || (res.data && res.data.gone)) {
+        // Server lost the subscription: re-register and retry once.
+        const reg = await ensurePushRegistration();
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(PUSH_VAPID_PUBLIC_KEY)
+          });
+        }
+        const schedule = buildPushSchedule(stateRef.current, new Date(), { enabled: true });
+        await pushSubscribeOnServer(sub, key, schedule);
+        lastSigRef.current = JSON.stringify(schedule);
+        res = await pushApiCall("/api/test", { key });
+      }
+      if (res.ok && res.data && res.data.ok) {
+        setLastTestAt(Date.now());
+        showToast("أُرسل إشعار تجريبي إلى جهازك — يجب أن يظهر من المتصفح الآن.", "BellRing");
+        return true;
+      }
+      console.warn("Push test failed", res.status, res.data);
+      if (res.data && res.data.gone) {
+        setStatusSafe("off");
+        showToast("انتهت صلاحية اشتراك الإشعارات — أعد تفعيل إشعارات التطبيق المغلق.", "AlertTriangle");
+      } else {
+        showToast("تعذّر إرسال الإشعار التجريبي من الخادم. حاول مرة أخرى.", "AlertTriangle");
+      }
+      return false;
+    } catch (e) {
+      console.warn("Push test error", e);
+      showToast(pushErrorText(e), "AlertTriangle");
+      return false;
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }, [setStatusSafe, showToast]);
+
+  const resync = useCallback(() => {
+    lastSigRef.current = "";
+    setSyncError(false);
+    setSyncNonce((n) => n + 1);
+  }, []);
+
+  // Keep the worker's copy of the shifts plan up to date whenever the schedule,
+  // lead time, or reminder toggle changes while background push is active.
+  useEffect(() => {
+    if (status !== "active") return undefined;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const schedule = buildPushSchedule(stateRef.current, new Date());
+        const sig = JSON.stringify(schedule);
+        if (sig === lastSigRef.current) return;
+        if (statusRef.current !== "active") return;
+        const reg = await navigator.serviceWorker.getRegistration("./");
+        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        const key = getPushKey();
+        if (!sub || !key) return;
+        const data = await pushSubscribeOnServer(sub, key, schedule);
+        if (cancelled) return;
+        lastSigRef.current = sig;
+        setShiftsScheduled(Number(data.shiftsCount) || 0);
+        setLastSyncAt(Date.now());
+        setSyncError(false);
+        setError(null);
+      } catch (e) {
+        if (!cancelled) {
+          console.warn("Push schedule sync failed", e);
+          setSyncError(true);
+        }
+      }
+    }, 1200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [state, status, syncNonce]);
+
+  // Handle subscription rotation requested by the service worker.
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return undefined;
+    const onMessage = (event) => {
+      const data = event.data || {};
+      if (data.type !== "shiftsync:resubscribe") return;
+      if (reminderPermission() !== "granted") return;
+      (async () => {
+        try {
+          const reg = await ensurePushRegistration();
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) {
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(PUSH_VAPID_PUBLIC_KEY)
+            });
+          }
+          const key = getOrCreatePushKey();
+          if (!key) return;
+          const schedule = buildPushSchedule(stateRef.current, new Date(), { enabled: true });
+          await pushSubscribeOnServer(sub, key, schedule);
+          lastSigRef.current = JSON.stringify(schedule);
+          setStatusSafe("active");
+          setLastSyncAt(Date.now());
+        } catch (e) {
+          console.warn("Push resubscribe failed", e);
+        }
+      })();
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [setStatusSafe]);
+
+  return {
+    status,
+    permission,
+    busy,
+    error,
+    syncError,
+    lastSyncAt,
+    lastTestAt,
+    shiftsScheduled,
+    active: status === "active",
+    supported: pushRuntimeSupported(),
+    canEnable: pushRuntimeSupported() && !(isLikelyIOS() && !isStandalonePWA()),
+    enable,
+    disable,
+    sendTest,
+    resync,
+    refresh
+  };
 }
 
 
@@ -7815,6 +9078,8 @@ function App() {
   }, []);
 
   const cloud = useCloudSync(state, setState, showToast);
+  const reminders = useShiftReminders({ state, live, now, showToast });
+  const push = useBackgroundPush({ state, setState, showToast });
 
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
 
@@ -7949,6 +9214,9 @@ function App() {
   const notifications = notificationItems(state, now, live);
   const urgentCount = notifications.filter((n) => n.tone === "danger" || n.tone === "warn").length;
   const activeTab = TABS.find((t) => t.id === tab) || TABS[0];
+  const headerUpcoming = upcomingShiftFor(state, now);
+  const headerLeft = headerUpcoming ? formatDuration(headerUpcoming.start - now) : null;
+  const headerCountdownText = headerLeft ? (headerLeft.days > 0 ? `${headerLeft.days} يوم ${headerLeft.text}` : headerLeft.text) : "";
 
   return (
     <div className="min-h-screen">
@@ -7964,6 +9232,17 @@ function App() {
             </button>
 
             <div className="flex items-center gap-1.5 sm:gap-2">
+              {headerUpcoming ? (
+                <button
+                  className="btn btn-secondary btn-sm !px-2.5 next-header-chip"
+                  onClick={() => navigate("today")}
+                  title={`الشفت القادم ${SHIFT_TYPES[headerUpcoming.type].label} — ${relativeDay(headerUpcoming.dateKey, now)} ${timeLabel(headerUpcoming.start)}`}
+                  aria-label={`الشفت القادم بعد ${headerCountdownText}`}
+                >
+                  <TypeIcon type={headerUpcoming.type} size={14} />
+                  <span className="countdown text-[11px] font-semibold">{headerCountdownText}</span>
+                </button>
+              ) : null}
               <CloudStatusChip cloud={cloud} onClick={() => setSettingsOpen(true)} />
               <button className="btn btn-secondary btn-sm !px-2.5" onClick={cycleTheme} title={`المظهر: ${themeInfo.label}`}>
                 <Icon name={themeInfo.icon} size={15} />
@@ -8000,7 +9279,7 @@ function App() {
       </div>
 
       <main className="mx-auto max-w-[1440px] px-3 sm:px-5 pb-16">
-        {tab === "today" ? <TodayPage state={state} setState={setState} now={now} live={live} navigate={navigate} showToast={showToast} openShiftModal={openShiftModal} openRotationModal={openRotationModal} openHandover={openHandover} /> : null}
+        {tab === "today" ? <TodayPage state={state} setState={setState} now={now} live={live} navigate={navigate} showToast={showToast} openShiftModal={openShiftModal} openRotationModal={openRotationModal} openHandover={openHandover} reminders={reminders} push={push} /> : null}
         {tab === "calendar" ? <CalendarPage state={state} setState={setState} now={now} showToast={showToast} openShiftModal={openShiftModal} openRotationModal={openRotationModal} navigate={navigate} /> : null}
         {tab === "import" ? <ImportPage state={state} setState={setState} now={now} showToast={showToast} navigate={navigate} /> : null}
         {tab === "beds" ? <BedsPage state={state} setState={setState} now={now} live={live} showToast={showToast} openHandover={openHandover} /> : null}
@@ -8012,14 +9291,14 @@ function App() {
       <footer className="app-footer mx-auto max-w-[1440px] px-4 sm:px-5 pb-8">
         <div className="border-t pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[9.5px] muted" style={{ borderColor: "var(--border)" }}>
           <span className="inline-flex items-center gap-1.5"><Icon name="HeartPulse" size={12} /> صُمّم بعناية لطبيب واحد · بياناتك محفوظة محليًا ومزامنة اختياريًا</span>
-          <span className="inline-flex items-center gap-2"><span>أداة تنظيمية وليست سجلاً طبياً</span><span className="opacity-30">·</span><span className="num">v1.9</span></span>
+          <span className="inline-flex items-center gap-2"><span>أداة تنظيمية وليست سجلاً طبياً</span><span className="opacity-30">·</span><span className="num">v{APP_VERSION}</span></span>
         </div>
       </footer>
 
       <ShiftEditorModal state={state} setState={setState} dateKey={shiftDate} open={!!shiftDate} onClose={() => setShiftDate(null)} showToast={showToast} />
       <RotationEditorModal rotation={rotationEditing} open={!!rotationEditing} onClose={() => setRotationEditing(null)} setState={setState} state={state} now={now} showToast={showToast} />
-      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} state={state} setState={setState} showToast={showToast} now={now} cloud={cloud} />
-      <NotificationsModal open={notificationsOpen} onClose={() => setNotificationsOpen(false)} state={state} now={now} live={live} navigate={navigate} />
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} state={state} setState={setState} showToast={showToast} now={now} cloud={cloud} reminders={reminders} push={push} />
+      <NotificationsModal open={notificationsOpen} onClose={() => setNotificationsOpen(false)} state={state} now={now} live={live} navigate={navigate} reminders={reminders} push={push} />
       {welcomeOpen ? <WelcomeScreen onClose={closeWelcome} name={state.doctor?.name} /> : null}
       <HandoverModal handover={handover} onClose={closeHandover} showToast={showToast} />
       <Toast toast={toast} onClose={() => setToast(null)} />

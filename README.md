@@ -41,6 +41,36 @@ python3 -m http.server 4173
 
 ⚠️ لا تفتح **`index.template.html`** — فهو قالب البناء وليس التطبيق.
 
+## إشعارات الشفت والتطبيق مغلق (Web Push)
+
+يرسل التطبيق تذكيرات حقيقية من المتصفح حتى لو أُغلق التطبيق أو أُغلقت الصفحة، عبر Web Push + Service Worker + خادم مجدول على Cloudflare Worker يعمل كل دقيقة.
+
+### التفعيل
+1. افتح النسخة المباشرة عبر HTTPS: <https://rayanburakan.github.io/shiftsync-doctor/> (الإشعارات لا تعمل من `file://` أو من النسخة المستقلة المحلية).
+2. اضغط **«تفعيل الإشعارات والتطبيق مغلق»** من شريط الشفت القادم، أو من **الإعدادات ← تنبيهات الشفت القادم**.
+3. اسمح بالإشعارات عند طلب المتصفح، ثم اضغط **«إشعار تجريبي»** للتأكد من وصوله.
+4. على iPhone/iPad (iOS 16.4 فأحدث): أضف التطبيق أولاً إلى الشاشة الرئيسية (**مشاركة ← إضافة إلى الشاشة الرئيسية**)، ثم افتحه من الأيقونة وفعّل الإشعارات من داخله.
+
+### ماذا يصل؟
+- **قبل الشفت** حسب المدة المختارة (15 / 30 / 60 / 120 دقيقة) — حتى لو كان التطبيق مغلقاً.
+- **عند بداية الشفت**.
+- **قبل نهاية الشفت بـ 15 دقيقة**.
+- كل الإشعارات عربية واتجاه RTL، والضغط عليها يفتح التطبيق على لوحة اليوم. التوقيت تقريبي بدقة دقيقة واحدة (حسب دورة Cron).
+
+### الملفات والتشغيل
+- `sw.js`: Service Worker يستقبل Push ويعرض الإشعارات.
+- `manifest.webmanifest` + `assets/icon-192.png` و`assets/icon-512.png` و`assets/apple-touch-icon.png`: لتثبيت التطبيق كتطبيق ويب (PWA) ودعم Web Push على iOS.
+- `push-worker/`: كود خادم Cloudflare Worker (تشفير RFC 8291 `aes128gcm` + توقيع VAPID ES256 عبر Web Crypto، بدون مكتبات خارجية).
+  - الرابط المنشور: <https://shiftsync-push.rayan-em-board.workers.dev>
+  - التخزين: Cloudflare KV (`PUSH_KV`) — مفتاح فهرس واحد + سجل لكل جهاز (صلاحية 90 يوماً).
+  - الجدولة: Cron كل دقيقة (`* * * * *`).
+  - المفتاح الخاص `VAPID_PRIVATE_KEY` محفوظ كسر Worker في Cloudflare وغير موجود في المستودع.
+- لإعادة نشر الخادم بعد تعديل `push-worker/src/index.js`:
+  ```bash
+  cd push-worker
+  npx wrangler deploy
+  ```
+
 ## الملفات
 
 | الملف | الوصف |
@@ -50,9 +80,12 @@ python3 -m http.server 4173
 | `start.command` | تشغيل بنقرة واحدة على Mac |
 | `deploy-firebase.command` | نشر التطبيق والقواعد على Firebase (نقرة واحدة + تسجيل دخول) |
 | `styles.css` | التنسيقات والوضع الليلي وقواعد الطباعة |
-| `assets/` | مكتبات React وBabel وLucide وSheetJS وFirebase والخطوط المحلية |
+| `assets/` | مكتبات React وBabel وLucide وSheetJS وFirebase والخطوط المحلية + أيقونات التطبيق |
 | `src/` | الشيفرة المصدرية للمكوّنات |
 | `build.rb` | يبني `index.html` و`shiftsync-app.html` من `src/` |
+| `sw.js` | Service Worker لإشعارات Web Push والتطبيق مغلق |
+| `manifest.webmanifest` | ملف تعريف تطبيق الويب (PWA) |
+| `push-worker/` | خادم إشعارات Web Push على Cloudflare Workers + Cron + KV |
 | `firestore.rules` | قواعد Firestore الآمنة (طبّقها في Firebase Console) |
 | `firebase.json` | إعداد Firestore/Hosting لـ Firebase CLI |
 

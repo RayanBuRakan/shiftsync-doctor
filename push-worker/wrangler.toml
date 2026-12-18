@@ -1,0 +1,19 @@
+name = "shiftsync-push"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[triggers]
+crons = ["* * * * *"]
+
+[[kv_namespaces]]
+binding = "PUSH_KV"
+id = "43c104c629634866a42007042c7b7735"
+
+[vars]
+VAPID_PUBLIC_KEY = "BBm0urykhxfJZM3T0OzC4f-OiCQpbEP6y_3-yrtQv1BFdwlrlMEOJv2OCbGYcO3j6XynOh_FYXCEQH4z1qqvrHA"
+VAPID_SUBJECT = "mailto:rayan.ayoub.khan@gmail.com"
+APP_URL = "https://rayanburakan.github.io/shiftsync-doctor/"
+
+# VAPID_PRIVATE_KEY is stored as a Worker secret (never commit it):
+#   wrangler secret put VAPID_PRIVATE_KEY

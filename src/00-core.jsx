@@ -5,7 +5,7 @@
 const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
 const STORE_KEY = "shiftsync-doctor-v1";
-const APP_VERSION = 1.9;
+const APP_VERSION = "1.11";
 
 const MONTHS_AR = [
   "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
@@ -335,7 +335,9 @@ function createInitialState(now = new Date()) {
       caffeineLimit: 3,
       autoDischarge: true,
       privacyDefault: false,
-      weekendDays: [5, 6]
+      weekendDays: [5, 6],
+      remindersEnabled: true,
+      reminderLeadMinutes: 60
     },
     meta: {
       importedAt: null,
@@ -359,7 +361,20 @@ function loadState() {
     Object.keys(parsed.shifts || {}).forEach((k) => {
       if (ranges.some((r) => k >= r.start && k <= r.end)) shifts[k] = parsed.shifts[k];
     });
-    return { ...parsed, shifts };
+    // Fill any newly added settings/meta keys from the defaults so older saved
+    // states (and cloud copies) keep working without a manual reset.
+    const base = createInitialState();
+    return {
+      ...base,
+      ...parsed,
+      doctor: { ...base.doctor, ...(parsed.doctor || {}) },
+      settings: { ...base.settings, ...(parsed.settings || {}) },
+      meta: { ...base.meta, ...(parsed.meta || {}) },
+      beds: Array.isArray(parsed.beds) ? parsed.beds : base.beds,
+      family: Array.isArray(parsed.family) ? parsed.family : base.family,
+      wellness: parsed.wellness && typeof parsed.wellness === "object" ? parsed.wellness : base.wellness,
+      shifts
+    };
   } catch (e) {
     console.warn("Unable to load local state", e);
     return createInitialState();
@@ -423,6 +438,29 @@ function nextShiftFor(state, now = new Date()) {
     if (win && win.end > now) {
       return { ...a, dateKey: key, ...win, active: false, upcoming: true };
     }
+  }
+  return null;
+}
+function upcomingShiftFor(state, now = new Date()) {
+  const today = keyOf(now);
+  for (let i = 0; i < 120; i++) {
+    const key = addDaysKey(today, i);
+    const a = getAssignment(state, key);
+    if (!a || a.type === "OFF") continue;
+    const win = shiftWindow(state, key, a.type);
+    if (win && win.start > now) {
+      return { ...a, dateKey: key, ...win, active: false, upcoming: true };
+    }
+  }
+  return null;
+}
+function previousShiftEnd(state, beforeKey) {
+  for (let i = 1; i <= 60; i++) {
+    const key = addDaysKey(beforeKey, -i);
+    const a = getAssignment(state, key);
+    if (!a || a.type === "OFF") continue;
+    const win = shiftWindow(state, key, a.type);
+    if (win) return win.end;
   }
   return null;
 }

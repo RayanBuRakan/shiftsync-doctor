@@ -483,7 +483,7 @@ function BriefingCard({ state, now, active, rotation, showToast }) {
   );
 }
 
-function TodayPage({ state, setState, now, live, navigate, showToast, openShiftModal, openRotationModal, openHandover }) {
+function TodayPage({ state, setState, now, live, navigate, showToast, openShiftModal, openRotationModal, openHandover, reminders, push }) {
   const rotation = currentRotation(state, now);
   const todayKey = keyOf(now);
   const yearEnd = state.rotations[12]?.end;
@@ -529,6 +529,8 @@ function TodayPage({ state, setState, now, live, navigate, showToast, openShiftM
           </div>
         </div>
       </section>
+
+      <NextShiftCountdown state={state} setState={setState} now={now} live={live} reminders={reminders} push={push} showToast={showToast} />
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 mt-5">
         <LiveShiftCard state={state} setState={setState} now={now} live={live} navigate={navigate} showToast={showToast} openShiftModal={openShiftModal} openHandover={openHandover} />

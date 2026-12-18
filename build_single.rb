@@ -14,7 +14,7 @@ css.scan(/url\("\.\/assets\/([^"]+\.woff2)"\)/).flatten.uniq.each do |font|
   encoded = Base64.strict_encode64(File.binread(path))
   css = css.gsub(%(url("./assets/#{font}")), %(url("data:font/woff2;base64,#{encoded}")))
 end
-html = html.sub(%(<link rel="stylesheet" href="./styles.css" />), "<style>\n#{css}\n</style>")
+html = html.sub(%(<link rel="stylesheet" href="./styles.css" />)) { "<style>\n#{css}\n</style>" }
 
 # 2) Inline every local script.
 inlined = 0

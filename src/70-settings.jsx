@@ -12,11 +12,26 @@ function notificationItems(state, now, live) {
   const rotStats = rotation ? rotationStats(state, rotation, now) : null;
   const family = [...state.family].filter((f) => !f.done).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const nearest = family[0];
+  const upcoming = upcomingShiftFor(state, now);
+  const cfg = reminderSettings(state);
 
   if (live?.active) {
     items.push({ icon: "Clock3", tone: "info", title: "شفتك النشط", text: `بقي ${formatDuration(live.end - now).text} على نهاية ${SHIFT_TYPES[live.type].label}.` });
-  } else if (live?.upcoming) {
-    items.push({ icon: "CalendarClock", tone: "info", title: "الشفت القادم", text: `${arabicDate(live.dateKey, { short: true })} · ${SHIFT_TYPES[live.type].label} عند ${timeLabel(live.start)}.` });
+    if (upcoming) {
+      items.push({ icon: "CalendarClock", tone: "info", title: "الشفت القادم", text: `${SHIFT_TYPES[upcoming.type].label} · ${relativeDay(upcoming.dateKey, now)} ${timeLabel(upcoming.start)} — يبدأ بعد ${reminderLeftLabel(upcoming.start - now)}.` });
+    }
+  } else if (upcoming) {
+    items.push({ icon: "CalendarClock", tone: "info", title: "الشفت القادم", text: `${arabicDate(upcoming.dateKey, { short: true })} · ${SHIFT_TYPES[upcoming.type].label} عند ${timeLabel(upcoming.start)} — يبدأ بعد ${reminderLeftLabel(upcoming.start - now)}.` });
+  }
+  if (upcoming) {
+    items.push({
+      icon: cfg.enabled ? "BellRing" : "BellOff",
+      tone: cfg.enabled ? "success" : "warn",
+      title: "تذكير الشفت القادم",
+      text: cfg.enabled
+        ? `مفعّل — سيصلك تذكير قبل ${reminderLeadLabel(cfg.leadMinutes)} من بدء الشفت، وتنبيه عند بدايته وعند آخر 15 دقيقة منه.`
+        : "موقوف — يمكنك تفعيله من بطاقة الشفت القادم أو من الإعدادات."
+    });
   }
   if ((water.water || 0) < target) {
     items.push({ icon: "Droplets", tone: (water.water || 0) < Math.floor(target / 2) ? "warn" : "info", title: "الترطيب", text: `شربت ${water.water || 0} من ${target} أكواب. ${target - (water.water || 0)} متبقية.` });
@@ -37,14 +52,44 @@ function notificationItems(state, now, live) {
   return items;
 }
 
-function NotificationsModal({ open, onClose, state, now, live, navigate }) {
+function NotificationsModal({ open, onClose, state, now, live, navigate, reminders, push }) {
   const items = notificationItems(state, now, live);
+  const hasUpcoming = !!upcomingShiftFor(state, now);
   const tones = {
     danger: { color: "var(--danger)", bg: "var(--danger-soft)" },
     warn: { color: "var(--e-text)", bg: "var(--e-soft)" },
     info: { color: "var(--n-text)", bg: "var(--n-soft)" },
     success: { color: "var(--d-text)", bg: "var(--d-soft)" }
   };
+  let pushCta = null;
+  if (hasUpcoming) {
+    if (push && push.status === "active") {
+      pushCta = (
+        <div className="mt-3 rounded-2xl p-3 flex items-start gap-2.5" style={{ background: "var(--d-soft)", color: "var(--d-text)" }}>
+          <Icon name="CheckCircle2" size={15} className="mt-0.5 shrink-0" />
+          <p className="text-[10.5px] leading-relaxed">إشعارات التطبيق المغلق مفعّلة — ستصلك التذكيرات من المتصفح حتى لو أغلقت التطبيق.</p>
+        </div>
+      );
+    } else if (push && (push.status === "off" || push.status === "ios-install")) {
+      pushCta = (
+        <button className="btn btn-primary w-full mt-3" disabled={push.busy} onClick={push.enable}>
+          <Icon name={push.busy ? "Loader2" : "BellRing"} size={14} className={push.busy ? "animate-spin" : ""} /> تفعيل إشعارات الشفت والتطبيق مغلق
+        </button>
+      );
+    } else if (push && push.status === "denied") {
+      pushCta = (
+        <p className="text-[10px] muted mt-3 leading-relaxed">
+          إشعارات المتصفح محظورة — التنبيهات تعمل داخل التطبيق. لتصلك والتطبيق مغلق فعّلها من إعدادات الموقع.
+        </p>
+      );
+    } else if (reminders && reminders.permission === "default") {
+      pushCta = (
+        <button className="btn btn-secondary w-full mt-3" onClick={reminders.requestPermission}>
+          <Icon name="BellRing" size={14} /> تفعيل إشعارات المتصفح للشفت القادم
+        </button>
+      );
+    }
+  }
   return (
     <Modal open={open} onClose={onClose} title="التنبيهات الذكية" subtitle="مبنية على وقتك الحقيقي وجدولك" icon="Bell" size="sm"
       footer={<button className="btn btn-primary" onClick={onClose}>تم</button>}
@@ -63,14 +108,18 @@ function NotificationsModal({ open, onClose, state, now, live, navigate }) {
           );
         }) : <EmptyState icon="BellOff" title="لا تنبيهات الآن" text="كل شيء تحت السيطرة." />}
       </div>
+      {pushCta}
       <button className="btn btn-secondary w-full mt-3" onClick={() => { onClose(); navigate("today"); }}><Icon name="LayoutDashboard" size={14} /> العودة للوحة اليوم</button>
     </Modal>
   );
 }
 
-function SettingsModal({ open, onClose, state, setState, showToast, now, cloud }) {
+function SettingsModal({ open, onClose, state, setState, showToast, now, cloud, reminders, push }) {
   const [resetOpen, setResetOpen] = useState(false);
   const fileRef = useRef(null);
+  const cfg = reminderSettings(state);
+  const pushActive = !!(push && push.status === "active");
+  const localRowHidden = pushActive && reminders && reminders.permission === "granted";
   const bytes = new Blob([JSON.stringify(state)]).size;
   const storageLabel = bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
@@ -158,6 +207,131 @@ function SettingsModal({ open, onClose, state, setState, showToast, now, cloud }
             <div className="grid grid-cols-2 gap-2 mt-3">
               <div><label className="field-label">هدف الماء</label><input type="number" min="4" max="16" className="field" value={state.settings.targetWater} onChange={(e) => patchSettings("targetWater", clamp(Number(e.target.value), 4, 16))} /></div>
               <div><label className="field-label">حد الكافيين</label><input type="number" min="1" max="6" className="field" value={state.settings.caffeineLimit} onChange={(e) => patchSettings("caffeineLimit", clamp(Number(e.target.value), 1, 6))} /></div>
+            </div>
+
+            <div className="hairline my-3" />
+            <div className="rounded-2xl p-3" style={{ background: "var(--surface-muted)", border: "1px solid var(--border)" }}>
+              <div className="flex items-center gap-2.5 mb-3">
+                <span className="icon-box icon-box-sm" style={{ background: "var(--e-soft)", color: "var(--e-text)" }}><Icon name="BellRing" size={15} /></span>
+                <div>
+                  <p className="text-[11.5px] font-semibold">تنبيهات الشفت القادم</p>
+                  <p className="text-[9.5px] muted mt-0.5">عدّاد وتذكير قبل بدء الشفت</p>
+                </div>
+              </div>
+              <Toggle
+                checked={cfg.enabled}
+                onChange={(v) => {
+                  patchSettings("remindersEnabled", v);
+                  if (v && reminders && reminders.permission === "default") reminders.requestPermission();
+                  else if (v && reminders && reminders.permission === "denied") showToast("تم تفعيل التنبيه داخل التطبيق — إشعارات المتصفح محظورة من إعداداته.", "BellRing");
+                  else showToast(v ? "تم تفعيل تنبيهات الشفت القادم." : "تم إيقاف تنبيهات الشفت القادم.", v ? "BellRing" : "BellOff");
+                }}
+                label="تفعيل التنبيهات"
+                description="داخل التطبيق + إشعارات المتصفح إن سُمح بها"
+              />
+              <div className="mt-3">
+                <p className="text-[10px] muted mb-1.5">وقت التذكير قبل بدء الشفت</p>
+                <Segmented size="sm" value={cfg.leadMinutes} onChange={(v) => patchSettings("reminderLeadMinutes", v)} options={REMINDER_LEADS} />
+              </div>
+              {push ? (
+                <div className="mt-3 rounded-xl p-3" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold inline-flex items-center gap-1.5">
+                        <Icon name="BellRing" size={13} style={{ color: "var(--accent)" }} />
+                        إشعارات والتطبيق مغلق
+                      </p>
+                      <p className="text-[9.5px] muted mt-1 leading-relaxed">
+                        {push.status === "active"
+                          ? "مفعّلة — يرسل المتصفح التذكير حتى لو أغلقت التطبيق (خلال دقيقة من الموعد)."
+                          : push.status === "checking"
+                          ? "جارٍ التحقق من إشعارات التطبيق المغلق…"
+                          : push.status === "ios-install"
+                          ? "على iPhone: أضف التطبيق إلى الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية) ثم افتحه من الأيقونة وفعّل الإشعارات."
+                          : push.status === "denied"
+                          ? "إشعارات المتصفح محظورة لهذا الموقع. فعّلها من إعدادات الموقع (أيقونة القفل بجانب العنوان) ثم أعد المحاولة."
+                          : push.status === "unsupported"
+                          ? pushUnsupportedHint()
+                          : "فعّلها لتصلك التذكيرات من المتصفح حتى لو أغلقت التطبيق."}
+                      </p>
+                    </div>
+                    {push.status === "active" ? (
+                      <span className="inline-flex items-center gap-1 shrink-0 text-[10px] font-medium" style={{ color: "var(--d-text)" }}>
+                        <Icon name="CheckCircle2" size={13} /> مفعّلة
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {push.status === "off" ? (
+                    <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                      <button className="btn btn-primary btn-sm" disabled={push.busy} onClick={push.enable}>
+                        <Icon name={push.busy ? "Loader2" : "BellRing"} size={13} className={push.busy ? "animate-spin" : ""} />
+                        {push.busy ? "جارٍ التفعيل…" : "تفعيل إشعارات مغلقة التطبيق"}
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {push.status === "active" ? (
+                    <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                      <button className="btn btn-secondary btn-sm" disabled={push.busy} onClick={push.sendTest}>
+                        <Icon name={push.busy ? "Loader2" : "Send"} size={13} className={push.busy ? "animate-spin" : ""} />
+                        إشعار تجريبي
+                      </button>
+                      <button className="btn btn-ghost btn-sm" disabled={push.busy} onClick={push.disable}>
+                        <Icon name="BellOff" size={13} /> إيقاف
+                      </button>
+                      {push.error ? <span className="text-[9.5px]" style={{ color: "var(--danger)" }}>{push.error}</span> : null}
+                    </div>
+                  ) : null}
+
+                  {push.status === "denied" ? (
+                    <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                      <button className="btn btn-secondary btn-sm" disabled={push.busy} onClick={push.enable}>
+                        <Icon name="RefreshCw" size={13} /> إعادة المحاولة
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {push.status === "ios-install" ? (
+                    <p className="text-[9.5px] muted mt-2 leading-relaxed">
+                      بعد التثبيت على الشاشة الرئيسية، افتح التطبيق من الأيقونة ثم فعّل الإشعارات من هنا.
+                    </p>
+                  ) : null}
+
+                  {pushActive && push.syncError ? (
+                    <p className="text-[9.5px] mt-2 leading-relaxed" style={{ color: "var(--warn)" }}>
+                      تعذّرت مزامنة جدول التذكيرات مع الخادم.{" "}
+                      <button type="button" className="underline font-medium" onClick={push.resync}>إعادة المحاولة</button>
+                    </p>
+                  ) : null}
+                  {!pushActive && push.error ? (
+                    <p className="text-[9.5px] mt-2 leading-relaxed" style={{ color: "var(--danger)" }}>{push.error}</p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {!localRowHidden ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {reminders && reminders.permission === "granted" ? (
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-medium" style={{ color: "var(--d-text)" }}><Icon name="CheckCircle2" size={13} /> إشعارات المتصفح مفعّلة</span>
+                  ) : reminders && reminders.permission === "denied" ? (
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-medium" style={{ color: "var(--danger)" }}><Icon name="BellOff" size={13} /> إشعارات المتصفح محظورة</span>
+                  ) : reminders && reminders.permission === "unsupported" ? (
+                    <span className="text-[10px] muted">المتصفح لا يدعم إشعارات النظام</span>
+                  ) : reminders ? (
+                    <button className="btn btn-secondary btn-sm" onClick={reminders.requestPermission}><Icon name="Bell" size={13} /> تفعيل إشعارات المتصفح</button>
+                  ) : null}
+                  {reminders && reminders.permission !== "unsupported" ? (
+                    <button className="btn btn-secondary btn-sm" onClick={reminders.sendTest}><Icon name="BellRing" size={13} /> إشعار تجريبي</button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <p className="text-[9.5px] muted mt-2.5 leading-relaxed">
+                {pushActive
+                  ? "تصلك التذكيرات من المتصفح حتى لو كان التطبيق مغلقاً، إضافة إلى التنبيهات داخل التطبيق أثناء فتحه."
+                  : "تصلك التذكيرات داخل التطبيق ما دام مفتوحاً. لتصلك والتطبيق مغلق فعّل «إشعارات مغلقة التطبيق» (يتطلب فتح التطبيق من رابط https)."}
+              </p>
             </div>
           </section>
         </div>

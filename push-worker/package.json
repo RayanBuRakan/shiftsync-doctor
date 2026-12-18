@@ -1,0 +1,5 @@
+{
+  "name": "shiftsync-push-worker",
+  "private": true,
+  "type": "module"
+}

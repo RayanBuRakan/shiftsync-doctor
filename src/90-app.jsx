@@ -146,6 +146,8 @@ function App() {
   }, []);
 
   const cloud = useCloudSync(state, setState, showToast);
+  const reminders = useShiftReminders({ state, live, now, showToast });
+  const push = useBackgroundPush({ state, setState, showToast });
 
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
 
@@ -280,6 +282,9 @@ function App() {
   const notifications = notificationItems(state, now, live);
   const urgentCount = notifications.filter((n) => n.tone === "danger" || n.tone === "warn").length;
   const activeTab = TABS.find((t) => t.id === tab) || TABS[0];
+  const headerUpcoming = upcomingShiftFor(state, now);
+  const headerLeft = headerUpcoming ? formatDuration(headerUpcoming.start - now) : null;
+  const headerCountdownText = headerLeft ? (headerLeft.days > 0 ? `${headerLeft.days} يوم ${headerLeft.text}` : headerLeft.text) : "";
 
   return (
     <div className="min-h-screen">
@@ -295,6 +300,17 @@ function App() {
             </button>
 
             <div className="flex items-center gap-1.5 sm:gap-2">
+              {headerUpcoming ? (
+                <button
+                  className="btn btn-secondary btn-sm !px-2.5 next-header-chip"
+                  onClick={() => navigate("today")}
+                  title={`الشفت القادم ${SHIFT_TYPES[headerUpcoming.type].label} — ${relativeDay(headerUpcoming.dateKey, now)} ${timeLabel(headerUpcoming.start)}`}
+                  aria-label={`الشفت القادم بعد ${headerCountdownText}`}
+                >
+                  <TypeIcon type={headerUpcoming.type} size={14} />
+                  <span className="countdown text-[11px] font-semibold">{headerCountdownText}</span>
+                </button>
+              ) : null}
               <CloudStatusChip cloud={cloud} onClick={() => setSettingsOpen(true)} />
               <button className="btn btn-secondary btn-sm !px-2.5" onClick={cycleTheme} title={`المظهر: ${themeInfo.label}`}>
                 <Icon name={themeInfo.icon} size={15} />
@@ -331,7 +347,7 @@ function App() {
       </div>
 
       <main className="mx-auto max-w-[1440px] px-3 sm:px-5 pb-16">
-        {tab === "today" ? <TodayPage state={state} setState={setState} now={now} live={live} navigate={navigate} showToast={showToast} openShiftModal={openShiftModal} openRotationModal={openRotationModal} openHandover={openHandover} /> : null}
+        {tab === "today" ? <TodayPage state={state} setState={setState} now={now} live={live} navigate={navigate} showToast={showToast} openShiftModal={openShiftModal} openRotationModal={openRotationModal} openHandover={openHandover} reminders={reminders} push={push} /> : null}
         {tab === "calendar" ? <CalendarPage state={state} setState={setState} now={now} showToast={showToast} openShiftModal={openShiftModal} openRotationModal={openRotationModal} navigate={navigate} /> : null}
         {tab === "import" ? <ImportPage state={state} setState={setState} now={now} showToast={showToast} navigate={navigate} /> : null}
         {tab === "beds" ? <BedsPage state={state} setState={setState} now={now} live={live} showToast={showToast} openHandover={openHandover} /> : null}
@@ -343,14 +359,14 @@ function App() {
       <footer className="app-footer mx-auto max-w-[1440px] px-4 sm:px-5 pb-8">
         <div className="border-t pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[9.5px] muted" style={{ borderColor: "var(--border)" }}>
           <span className="inline-flex items-center gap-1.5"><Icon name="HeartPulse" size={12} /> صُمّم بعناية لطبيب واحد · بياناتك محفوظة محليًا ومزامنة اختياريًا</span>
-          <span className="inline-flex items-center gap-2"><span>أداة تنظيمية وليست سجلاً طبياً</span><span className="opacity-30">·</span><span className="num">v1.9</span></span>
+          <span className="inline-flex items-center gap-2"><span>أداة تنظيمية وليست سجلاً طبياً</span><span className="opacity-30">·</span><span className="num">v{APP_VERSION}</span></span>
         </div>
       </footer>
 
       <ShiftEditorModal state={state} setState={setState} dateKey={shiftDate} open={!!shiftDate} onClose={() => setShiftDate(null)} showToast={showToast} />
       <RotationEditorModal rotation={rotationEditing} open={!!rotationEditing} onClose={() => setRotationEditing(null)} setState={setState} state={state} now={now} showToast={showToast} />
-      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} state={state} setState={setState} showToast={showToast} now={now} cloud={cloud} />
-      <NotificationsModal open={notificationsOpen} onClose={() => setNotificationsOpen(false)} state={state} now={now} live={live} navigate={navigate} />
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} state={state} setState={setState} showToast={showToast} now={now} cloud={cloud} reminders={reminders} push={push} />
+      <NotificationsModal open={notificationsOpen} onClose={() => setNotificationsOpen(false)} state={state} now={now} live={live} navigate={navigate} reminders={reminders} push={push} />
       {welcomeOpen ? <WelcomeScreen onClose={closeWelcome} name={state.doctor?.name} /> : null}
       <HandoverModal handover={handover} onClose={closeHandover} showToast={showToast} />
       <Toast toast={toast} onClose={() => setToast(null)} />
